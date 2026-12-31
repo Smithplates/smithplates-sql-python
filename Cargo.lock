@@ -243,12 +243,12 @@ dependencies = [
 [[package]]
 name = "smithplates-codegen-assets"
 version = "0.1.0"
-source = "git+https://github.com/Smithplates/smithplates-codegen-core.git?rev=0cc189d6f49ed6ccd8eae0b18d05c69557b0b85e#0cc189d6f49ed6ccd8eae0b18d05c69557b0b85e"
+source = "git+https://github.com/Smithplates/smithplates-codegen-core.git?rev=3d955405696fbe6bf91b0c63d414b62a9dff4c22#3d955405696fbe6bf91b0c63d414b62a9dff4c22"
 
 [[package]]
 name = "smithplates-codegen-core"
 version = "0.1.0"
-source = "git+https://github.com/Smithplates/smithplates-codegen-core.git?rev=0cc189d6f49ed6ccd8eae0b18d05c69557b0b85e#0cc189d6f49ed6ccd8eae0b18d05c69557b0b85e"
+source = "git+https://github.com/Smithplates/smithplates-codegen-core.git?rev=3d955405696fbe6bf91b0c63d414b62a9dff4c22#3d955405696fbe6bf91b0c63d414b62a9dff4c22"
 dependencies = [
  "askama",
  "askama_parser",
@@ -260,7 +260,7 @@ dependencies = [
 [[package]]
 name = "smithplates-sql-core"
 version = "0.1.0"
-source = "git+https://github.com/Smithplates/smithplates-sql-core.git?rev=2bcbe09c0abf77777ebeaae54ce047d9095bf174#2bcbe09c0abf77777ebeaae54ce047d9095bf174"
+source = "git+https://github.com/Smithplates/smithplates-sql-core.git?rev=eff6d6f8e204669249cd471c72e7e3af6889dc1d#eff6d6f8e204669249cd471c72e7e3af6889dc1d"
 dependencies = [
  "serde",
  "serde_json",
@@ -283,7 +283,7 @@ dependencies = [
 [[package]]
 name = "smithplates-sql-traits"
 version = "0.1.0"
-source = "git+https://github.com/Smithplates/smithplates-sql-core.git?rev=2bcbe09c0abf77777ebeaae54ce047d9095bf174#2bcbe09c0abf77777ebeaae54ce047d9095bf174"
+source = "git+https://github.com/Smithplates/smithplates-sql-core.git?rev=eff6d6f8e204669249cd471c72e7e3af6889dc1d#eff6d6f8e204669249cd471c72e7e3af6889dc1d"
 dependencies = [
  "serde_json",
 ]

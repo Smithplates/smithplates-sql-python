@@ -11,11 +11,11 @@ publish = false
 [dependencies]
 askama = { version = "=0.16.1", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
-smithplates-codegen-core = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "0cc189d6f49ed6ccd8eae0b18d05c69557b0b85e" }
-smithplates-sql-core = { git = "https://github.com/Smithplates/smithplates-sql-core.git", rev = "2bcbe09c0abf77777ebeaae54ce047d9095bf174" }
+smithplates-codegen-core = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "3d955405696fbe6bf91b0c63d414b62a9dff4c22" }
+smithplates-sql-core = { git = "https://github.com/Smithplates/smithplates-sql-core.git", rev = "eff6d6f8e204669249cd471c72e7e3af6889dc1d" }
 
 [build-dependencies]
-smithplates-codegen-assets = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "0cc189d6f49ed6ccd8eae0b18d05c69557b0b85e" }
+smithplates-codegen-assets = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "3d955405696fbe6bf91b0c63d414b62a9dff4c22" }
 
 [dev-dependencies]
 tempfile = "3"

@@ -1,0 +1,225 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#AmountMap": {
+      "type": "map",
+      "key": {
+        "target": "smithy.api#String"
+      },
+      "value": {
+        "target": "smithy.api#BigDecimal"
+      }
+    },
+    "example#Amounts": {
+      "type": "list",
+      "member": {
+        "target": "smithy.api#BigDecimal"
+      }
+    },
+    "example#CreateRecord": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#String"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveInsert": {
+          "targetTable": "example#Record"
+        }
+      }
+    },
+    "example#DeleteRecord": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveDelete": {
+          "targetTable": "example#Record"
+        }
+      }
+    },
+    "example#GetRecord": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "example#Record"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Record"
+        }
+      }
+    },
+    "example#InstantGroups": {
+      "type": "list",
+      "member": {
+        "target": "example#Instants"
+      }
+    },
+    "example#InstantMap": {
+      "type": "map",
+      "key": {
+        "target": "smithy.api#String"
+      },
+      "value": {
+        "target": "smithy.api#Timestamp"
+      }
+    },
+    "example#Instants": {
+      "type": "list",
+      "member": {
+        "target": "smithy.api#Timestamp"
+      }
+    },
+    "example#NestedAmounts": {
+      "type": "map",
+      "key": {
+        "target": "smithy.api#String"
+      },
+      "value": {
+        "target": "example#AmountMap"
+      }
+    },
+    "example#PayloadMap": {
+      "type": "map",
+      "key": {
+        "target": "smithy.api#String"
+      },
+      "value": {
+        "target": "smithy.api#Blob"
+      }
+    },
+    "example#Payloads": {
+      "type": "list",
+      "member": {
+        "target": "smithy.api#Blob"
+      }
+    },
+    "example#Record": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "instants": {
+          "target": "example#Instants",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "instant_map": {
+          "target": "example#InstantMap",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "amounts": {
+          "target": "example#Amounts",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "amount_map": {
+          "target": "example#AmountMap",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "payloads": {
+          "target": "example#Payloads",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "payload_map": {
+          "target": "example#PayloadMap",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "instant_groups": {
+          "target": "example#InstantGroups",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "nested_amounts": {
+          "target": "example#NestedAmounts",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "optional_instants": {
+          "target": "example#Instants",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {}
+          }
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "records"
+        }
+      }
+    },
+    "example#RecordRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#CreateRecord"
+        },
+        {
+          "target": "example#DeleteRecord"
+        },
+        {
+          "target": "example#GetRecord"
+        },
+        {
+          "target": "example#UpdateRecord"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "example#UpdateRecord": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveUpdate": {
+          "targetTable": "example#Record"
+        }
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

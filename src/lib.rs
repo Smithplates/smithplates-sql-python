@@ -1,0 +1,187 @@
+//! Generate async Python repositories from a projected Smithy JSON AST.
+//!
+//! Use [`generate`] for a standalone build. Hosts that combine outputs can
+//! use [`Generator`] with the matching version of the SQL planner.
+
+mod external;
+mod sql_models;
+mod sql_repo;
+mod sql_support;
+
+#[doc(hidden)]
+pub mod resources {
+    include!(concat!(env!("OUT_DIR"), "/assets.rs"));
+}
+
+use external::Programs;
+use serde_json::Value;
+#[cfg(test)]
+use smithplates_codegen_core::Strategy;
+pub use smithplates_codegen_core::{Diagnostic, Generation};
+use smithplates_codegen_core::{View, deck::Source, expose, name, namespace, planner::Inspection};
+use smithplates_sql_core::{Backend, Output, ddl, sql_ir};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::{Path, PathBuf},
+};
+
+/// Generate relative paths, file bytes and warnings without publishing files.
+/// Pass language-keyed `python.sql` settings and the project root for relative
+/// paths to templates and migration baselines.
+pub fn generate(model: &Value, settings: &Value, root: &Path) -> Result<Generation, Diagnostic> {
+    smithplates_sql_core::generate::<Generator>(model, settings, root)
+}
+
+/// Return the typed contexts for a planned output path without running templates.
+pub fn inspect(
+    model: &Value,
+    settings: &Value,
+    root: &Path,
+    path: &str,
+) -> Result<Value, Diagnostic> {
+    smithplates_sql_core::inspect::<Generator>(model, settings, root, path)
+}
+
+/// Python SQL backend. Use one instance per generation and call
+/// [`Backend::finish`] after adding all providers' files to the output tree.
+#[derive(Default)]
+pub struct Generator {
+    enum_modules: BTreeSet<PathBuf>,
+}
+
+impl Backend for Generator {
+    const LANGUAGE: &'static str = "python";
+
+    fn asset(key: &str) -> Option<&'static [u8]> {
+        resources::asset(key)
+    }
+
+    fn render(
+        &mut self,
+        output: Output<'_>,
+        result: &mut Generation,
+        inspect: &mut Inspection<'_>,
+    ) -> Result<(), String> {
+        let plan = output.plan;
+        let mut paths = BTreeMap::new();
+        let mut jobs = Vec::new();
+        for artifact in output.artifacts {
+            plan.jobs(artifact, &mut paths, &mut jobs)?;
+        }
+
+        let mut programs = Programs::new(output.protection);
+        programs.sql.sources = output.ddl.sources.clone();
+        programs.sql.schema = Some(output.schema);
+        let mut cache = Cache::new(plan.model);
+
+        // Standalone enums accompany the bundled deck only. A replacement
+        // deck controls all of its Python files.
+        if inspect.is_none()
+            && plan.target["templateDirectory"]
+                .as_str()
+                .is_none_or(|d| d.trim_end_matches('/') == "classpath:python/src/db")
+        {
+            for service in plan.services {
+                let package = plan.package(namespace(&service.id));
+                let view = plan.view(service, &package);
+                for (file, text) in cache.models.enums(&view, &mut programs)? {
+                    let path = plan.destination(false, &file)?;
+                    if paths.contains_key(&path) {
+                        return Err(format!("Duplicate resolved output path '{path}'"));
+                    }
+                    self.enum_modules.insert(PathBuf::from(&path));
+                    result.insert(&path, text.into_bytes())?;
+                }
+            }
+        }
+
+        for (path, artifact, group) in jobs {
+            let package = plan.package(namespace(&group.service.id));
+            let view = plan.job_view(artifact, &group, &package);
+            if artifact.id == "python.sql.db.postgres.testcontainers_stub"
+                && sql_support::should_skip(&view, &cache.support)
+            {
+                continue;
+            }
+            if let Some((wanted, contexts)) = inspect {
+                if path == *wanted && !matches!(artifact.source, Source::Copy(_)) {
+                    contexts.push(external::inspect(&view, &programs.sql)?);
+                }
+                continue;
+            }
+            let data = match &artifact.source {
+                Source::Copy(bytes) => bytes.clone(),
+                Source::Template(dir) => programs
+                    .render(&view, dir)
+                    .map_err(|e| format!("{}: {e}", artifact.id))?
+                    .into_bytes(),
+                Source::Bundled => {
+                    // A model group can narrow the set of reserved class names.
+                    let text = if artifact.binding.kind == "model" && group.members.is_some() {
+                        Cache::new(plan.model).render(&view, &mut programs, output.schema)
+                    } else {
+                        cache.render(&view, &mut programs, output.schema)
+                    }
+                    .map_err(|e| format!("{} ({}): {e}", artifact.id, group.service.id))?;
+                    if text.is_empty() {
+                        continue;
+                    }
+                    text.into_bytes()
+                }
+            };
+            result.insert(&path, data)?;
+        }
+        Ok(())
+    }
+
+    fn finish(&self, result: &Generation) -> Result<(), String> {
+        // A later output can add a namespace package beside an earlier enum.
+        for module in &self.enum_modules {
+            let package = module.with_extension("");
+            if result
+                .artifacts
+                .range(package.clone()..)
+                .take_while(|(path, _)| path.starts_with(&package))
+                .any(|(path, _)| path.extension().is_some_and(|ext| ext == "py"))
+            {
+                return Err(format!(
+                    "SQL enum module '{}' shadows package '{}'",
+                    module.display(),
+                    package.display()
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+struct Cache<'a> {
+    models: sql_models::Cache<'a>,
+    support: sql_support::Cache<'a>,
+}
+
+impl<'a> Cache<'a> {
+    fn new(model: &'a Value) -> Self {
+        Self {
+            models: sql_models::Cache::new(model),
+            support: sql_support::Cache::new(model),
+        }
+    }
+
+    fn render(
+        &mut self,
+        view: &View<'_>,
+        programs: &mut Programs<'_>,
+        schema: &sql_ir::Schema,
+    ) -> Result<String, String> {
+        match view.template {
+            "models/models.ssp" | "service_protocol.ssp" => {
+                self.models.render(view, programs, schema)
+            }
+            "postgres/service_psycopg.ssp" | "sqlite/service_aiosqlite.ssp" => {
+                sql_repo::render(view, programs, schema)
+            }
+            _ => sql_support::render(view, &mut self.support, programs),
+        }
+    }
+}

@@ -1,0 +1,70 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#Account": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "tenant_id": {
+          "target": "example#TenantId"
+        },
+        "external_id": {
+          "target": "example#ExternalId"
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "accounts"
+        }
+      }
+    },
+    "example#AccountRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#CreateAccount"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "example#CreateAccount": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#String"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveInsert": {
+          "targetTable": "example#Account"
+        }
+      }
+    },
+    "example#ExternalId": {
+      "type": "string",
+      "traits": {
+        "smithplates.codegen.sql#sqlUuid": {}
+      }
+    },
+    "example#TenantId": {
+      "type": "string",
+      "traits": {
+        "smithplates.codegen.sql#sqlUuid": {}
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

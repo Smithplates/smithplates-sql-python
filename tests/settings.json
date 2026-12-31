@@ -1,0 +1,20 @@
+{
+  "python": {
+    "sql": {
+      "sqlite": {
+        "enable": true,
+        "migrationLocation": "db/migrations/sqlite"
+      },
+      "postgres": {
+        "enable": true,
+        "migrationLocation": "db/migrations/postgres"
+      },
+      "outputs": [
+        {
+          "sourceOutputDir": "src/generated",
+          "testOutputDir": "test"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+[package]
+name = "smithplates-sql-python"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "MIT"
+description = "Generate Python models, protocols and async SQLite and PostgreSQL repositories from Smithy"
+repository = "https://github.com/Smithplates/smithplates-sql-python"
+publish = false
+
+[dependencies]
+askama = { version = "=0.16.1", default-features = false, features = ["derive", "std"] }
+serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
+smithplates-codegen-core = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "04f21b26d62fc2afb1b004db53d2ec7bda6b12f9" }
+smithplates-sql-core = { git = "https://github.com/Smithplates/smithplates-sql-core.git", rev = "c98c3281e28f920472e679ca20575b724018fb11" }
+
+[build-dependencies]
+smithplates-codegen-assets = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "04f21b26d62fc2afb1b004db53d2ec7bda6b12f9" }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"

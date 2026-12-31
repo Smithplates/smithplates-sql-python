@@ -1,0 +1,48 @@
+name: Verify
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+jobs:
+  generator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -j2 -- -D warnings
+      - run: cargo test --locked -j2
+      - run: cargo build --locked -j2
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.13.13"
+      - name: Install the test environment
+        run: |
+          uv venv --python 3.12
+          uv pip sync --strict --preview-features pylock tests/pylock.toml
+          .venv/bin/ruff check tests/verify.py tests/python
+          .venv/bin/ruff format --check tests/verify.py tests/python
+          .venv/bin/python -m mypy tests/verify.py
+      - name: Compare fixtures, type-check Python and test both databases
+        env:
+          SMITHPLATES_TEST_POSTGRES_DSN: postgresql://postgres:test@127.0.0.1:5432/postgres
+        run: .venv/bin/python -B tests/verify.py

@@ -1,0 +1,93 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#Bar": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "name": {
+          "target": "smithy.api#String"
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "bars"
+        }
+      }
+    },
+    "example#GetProfile": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Profile",
+          "joins": [
+            {
+              "table": "example#Bar",
+              "tableAlias": "b"
+            }
+          ]
+        }
+      }
+    },
+    "example#Profile": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "display_name": {
+          "target": "smithy.api#String"
+        },
+        "bar_id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlForeignKey": {
+              "references": "example#Bar"
+            },
+            "smithplates.codegen.sql#sqlUniqueIndex": {
+              "name": "uidx_profiles_bar_id"
+            },
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "profiles"
+        }
+      }
+    },
+    "example#ProfileRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#GetProfile"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

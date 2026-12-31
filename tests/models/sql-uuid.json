@@ -1,0 +1,156 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#Account": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "example#AccountId",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlColumn": {
+              "name": "pk"
+            },
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "parent": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlForeignKey": {
+              "references": "example#Account",
+              "column": "pk"
+            }
+          }
+        },
+        "token": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlUniqueIndex": {},
+            "smithplates.codegen.sql#sqlUuid": {},
+            "smithy.api#required": {}
+          }
+        },
+        "contacts": {
+          "target": "example#Contacts",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "external_id": {
+          "target": "smithy.api#String"
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "accounts"
+        }
+      }
+    },
+    "example#AccountId": {
+      "type": "string",
+      "traits": {
+        "smithplates.codegen.sql#sqlUuid": {}
+      }
+    },
+    "example#AccountRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#CreateAccount"
+        },
+        {
+          "target": "example#GetAccount"
+        },
+        {
+          "target": "example#UpdateAccount"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "example#ContactId": {
+      "type": "string",
+      "traits": {
+        "smithplates.codegen.sql#sqlUuid": {}
+      }
+    },
+    "example#Contacts": {
+      "type": "list",
+      "member": {
+        "target": "example#ContactId"
+      }
+    },
+    "example#CreateAccount": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "example#Created"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveInsert": {
+          "targetTable": "example#Account"
+        }
+      }
+    },
+    "example#Created": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      }
+    },
+    "example#GetAccount": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "example#Account"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Account"
+        }
+      }
+    },
+    "example#UpdateAccount": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "example#Updated"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveUpdate": {
+          "targetTable": "example#Account"
+        }
+      }
+    },
+    "example#Updated": {
+      "type": "structure",
+      "members": {
+        "updated": {
+          "target": "smithy.api#Boolean",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

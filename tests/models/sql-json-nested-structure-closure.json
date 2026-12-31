@@ -1,0 +1,339 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#ChoiceHistory": {
+      "type": "list",
+      "member": {
+        "target": "example#InnerChoice"
+      }
+    },
+    "example#CollectionOnlyValue": {
+      "type": "structure",
+      "members": {
+        "label": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "contact": {
+          "target": "example#ContactInfo"
+        },
+        "choice": {
+          "target": "example#NestedChoice",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "history": {
+          "target": "example#ChoiceHistory"
+        },
+        "annotations": {
+          "target": "example#ContactMap"
+        }
+      }
+    },
+    "example#CollectionOnlyValues": {
+      "type": "list",
+      "member": {
+        "target": "example#CollectionOnlyValue"
+      }
+    },
+    "example#ContactInfo": {
+      "type": "structure",
+      "members": {
+        "email": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "address": {
+          "target": "example#PostalAddress",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#documentation": "Direct @sqlJson column structure. Its dump helper references PostalAddress's\ndump helper, which references GeoCoordinates's dump helper."
+      }
+    },
+    "example#ContactMap": {
+      "type": "map",
+      "key": {
+        "target": "smithy.api#String"
+      },
+      "value": {
+        "target": "example#ContactInfo"
+      }
+    },
+    "example#Contacts": {
+      "type": "list",
+      "member": {
+        "target": "example#ContactInfo"
+      }
+    },
+    "example#CreateCustomer": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#String"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveInsert": {
+          "targetTable": "example#Customer"
+        }
+      }
+    },
+    "example#Customer": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "name": {
+          "target": "example#Label",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "contact": {
+          "target": "example#ContactInfo",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "labels": {
+          "target": "example#Labels",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "contacts": {
+          "target": "example#Contacts",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "contact_map": {
+          "target": "example#ContactMap",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "alternate_labels": {
+          "target": "example#Labels",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {}
+          }
+        },
+        "collection_only": {
+          "target": "example#CollectionOnlyValues",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "created_at": {
+          "target": "smithy.api#Timestamp",
+          "traits": {
+            "smithplates.codegen.sql#sqlCreatedTimestamp": {}
+          }
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "customers"
+        }
+      }
+    },
+    "example#CustomerNotFound": {
+      "type": "structure",
+      "members": {
+        "message": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "client"
+      }
+    },
+    "example#CustomerRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#CreateCustomer"
+        },
+        {
+          "target": "example#DeleteCustomer"
+        },
+        {
+          "target": "example#GetCustomer"
+        },
+        {
+          "target": "example#UpdateCustomer"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "example#DeleteCustomer": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveDelete": {
+          "targetTable": "example#Customer"
+        }
+      }
+    },
+    "example#GeoCoordinates": {
+      "type": "structure",
+      "members": {
+        "lat": {
+          "target": "smithy.api#Float",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "lng": {
+          "target": "smithy.api#Float",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "recorded_at": {
+          "target": "example#RecordedAt",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#documentation": "Deepest nested structure: only reachable transitively through the @sqlJson\ncolumn. Must still get _dump_/_map_to_ helpers and must surface the\nTimestamp mapper (recorded_at) via the JSON structure closure."
+      }
+    },
+    "example#GetCustomer": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "example#Customer"
+      },
+      "errors": [
+        {
+          "target": "example#CustomerNotFound"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Customer"
+        }
+      }
+    },
+    "example#InnerChoice": {
+      "type": "union",
+      "members": {
+        "contacts": {
+          "target": "example#ContactMap"
+        },
+        "timestamp": {
+          "target": "smithy.api#Timestamp"
+        }
+      }
+    },
+    "example#Label": {
+      "type": "string",
+      "traits": {
+        "smithy.api#length": {
+          "min": 1
+        }
+      }
+    },
+    "example#Labels": {
+      "type": "list",
+      "member": {
+        "target": "example#Label"
+      }
+    },
+    "example#NestedChoice": {
+      "type": "union",
+      "members": {
+        "text": {
+          "target": "example#Label"
+        },
+        "deeper": {
+          "target": "example#InnerChoice"
+        }
+      }
+    },
+    "example#PostalAddress": {
+      "type": "structure",
+      "members": {
+        "street": {
+          "target": "example#Label",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "city": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "coords": {
+          "target": "example#GeoCoordinates",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#documentation": "Intermediate nested structure: referenced by ContactInfo, not a @sqlJson\ncolumn itself. Must be emitted with dump/map helpers via the closure."
+      }
+    },
+    "example#RecordedAt": {
+      "type": "timestamp"
+    },
+    "example#UpdateCustomer": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveUpdate": {
+          "targetTable": "example#Customer"
+        }
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

@@ -222,6 +222,7 @@ fn provider_owned_telemetry_helpers_are_emitted_once_and_follow_sql_overrides() 
         assert!(Generator::asset(&format!("python/src/db/telemetry/{file}")).is_some());
         let old = format!("python/src/telemetry/{file}");
         assert!(Generator::asset(&old).is_none());
+        assert!(smithplates_codegen_core::asset(&old).is_none());
     }
     let directory = smithplates_codegen_core::deck::Directory::Builtin(
         "python/src/db/telemetry".into(),

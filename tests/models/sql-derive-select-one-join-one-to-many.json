@@ -1,0 +1,109 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#CreateOrder": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#String"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveInsert": {
+          "targetTable": "example#Order"
+        }
+      }
+    },
+    "example#GetOrder": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Order",
+          "joins": [
+            {
+              "table": "example#OrderLine",
+              "tableAlias": "ol"
+            }
+          ]
+        }
+      }
+    },
+    "example#Order": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "label": {
+          "target": "smithy.api#String"
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "orders"
+        }
+      }
+    },
+    "example#OrderLine": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "order_id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlForeignKey": {
+              "references": "example#Order"
+            }
+          }
+        },
+        "sku": {
+          "target": "smithy.api#String"
+        },
+        "fulfilled": {
+          "target": "smithy.api#Boolean"
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "order_lines"
+        }
+      }
+    },
+    "example#OrderRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#CreateOrder"
+        },
+        {
+          "target": "example#GetOrder"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

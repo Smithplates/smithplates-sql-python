@@ -1,0 +1,207 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#Branch": {
+      "type": "structure",
+      "members": {
+        "count": {
+          "target": "smithy.api#Integer",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      }
+    },
+    "example#BranchGroups": {
+      "type": "map",
+      "key": {
+        "target": "smithy.api#String"
+      },
+      "value": {
+        "target": "example#Branches"
+      }
+    },
+    "example#Branches": {
+      "type": "list",
+      "member": {
+        "target": "example#Branch"
+      }
+    },
+    "example#Choice": {
+      "type": "union",
+      "members": {
+        "branch": {
+          "target": "example#Branch"
+        },
+        "text": {
+          "target": "smithy.api#String"
+        }
+      }
+    },
+    "example#Choices": {
+      "type": "list",
+      "member": {
+        "target": "example#Choice"
+      }
+    },
+    "example#CreateRecord": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#String"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveInsert": {
+          "targetTable": "example#Record"
+        }
+      }
+    },
+    "example#DeleteRecord": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveDelete": {
+          "targetTable": "example#Record"
+        }
+      }
+    },
+    "example#GetRecord": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "example#Record"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Record"
+        }
+      }
+    },
+    "example#Leaf": {
+      "type": "structure",
+      "members": {
+        "text": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      }
+    },
+    "example#Leaves": {
+      "type": "map",
+      "key": {
+        "target": "smithy.api#String"
+      },
+      "value": {
+        "target": "example#Leaf"
+      }
+    },
+    "example#Record": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "leaves": {
+          "target": "example#Leaves",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "choices": {
+          "target": "example#Choices",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "singleton_choices": {
+          "target": "example#SingletonChoices",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "groups": {
+          "target": "example#BranchGroups",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {}
+          }
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "records"
+        }
+      }
+    },
+    "example#RecordRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#CreateRecord"
+        },
+        {
+          "target": "example#DeleteRecord"
+        },
+        {
+          "target": "example#GetRecord"
+        },
+        {
+          "target": "example#UpdateRecord"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "example#SingletonChoice": {
+      "type": "union",
+      "members": {
+        "leaf": {
+          "target": "example#Leaf"
+        }
+      }
+    },
+    "example#SingletonChoices": {
+      "type": "list",
+      "member": {
+        "target": "example#SingletonChoice"
+      }
+    },
+    "example#UpdateRecord": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveUpdate": {
+          "targetTable": "example#Record"
+        }
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

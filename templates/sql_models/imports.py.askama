@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+{% if imports.uuid %}import uuid{% if imports.uuid_module != "uuid" %} as {{ imports.uuid_module }}{% endif %}
+{% endif %}{% if imports.dataclass %}from dataclasses import dataclass
+{% endif %}{% if imports.datetime %}from datetime import datetime
+{% endif %}{% if imports.decimal %}from decimal import Decimal
+{% endif %}{% if imports.protocol %}from typing import Protocol, TypeVar
+{% endif %}{% if !imports.local.is_empty() %}
+{% for (module, names) in imports.local %}from {{ module }} import {% if let Some(class) = names.class %}{{ class }}{% else %}(
+{% for class in names.models %}    {{ class }},
+{% endfor %}){% endif %}
+{% endfor %}{% endif %}

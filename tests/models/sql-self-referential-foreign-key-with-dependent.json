@@ -1,0 +1,108 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#Category": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "name": {
+          "target": "smithy.api#String"
+        },
+        "parent_category_id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlForeignKey": {
+              "references": "example#Category"
+            }
+          }
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "categories"
+        }
+      }
+    },
+    "example#CategoryItem": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "category_id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlForeignKey": {
+              "references": "example#Category"
+            }
+          }
+        },
+        "label": {
+          "target": "smithy.api#String"
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "category_items"
+        }
+      }
+    },
+    "example#CategoryRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#CreateCategory"
+        },
+        {
+          "target": "example#GetCategory"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "example#CreateCategory": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#String"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveInsert": {
+          "targetTable": "example#Category"
+        }
+      }
+    },
+    "example#GetCategory": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "example#Category"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Category"
+        }
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

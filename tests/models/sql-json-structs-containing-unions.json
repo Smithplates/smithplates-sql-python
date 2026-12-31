@@ -1,0 +1,176 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#CreateShipment": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#String"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveInsert": {
+          "targetTable": "example#Shipment"
+        }
+      }
+    },
+    "example#DeleteShipment": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveDelete": {
+          "targetTable": "example#Shipment"
+        }
+      }
+    },
+    "example#DeliveryState": {
+      "type": "union",
+      "members": {
+        "pending": {
+          "target": "smithy.api#String"
+        },
+        "delivered": {
+          "target": "smithy.api#Timestamp"
+        }
+      }
+    },
+    "example#GetShipment": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "example#Shipment"
+      },
+      "errors": [
+        {
+          "target": "example#ShipmentNotFound"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Shipment"
+        }
+      }
+    },
+    "example#PostalAddress": {
+      "type": "structure",
+      "members": {
+        "street": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "city": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      }
+    },
+    "example#Shipment": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "label": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "destination": {
+          "target": "example#PostalAddress",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "state": {
+          "target": "example#DeliveryState",
+          "traits": {
+            "smithplates.codegen.sql#sqlJson": {},
+            "smithy.api#required": {}
+          }
+        },
+        "created_at": {
+          "target": "smithy.api#Timestamp",
+          "traits": {
+            "smithplates.codegen.sql#sqlCreatedTimestamp": {}
+          }
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "shipments"
+        }
+      }
+    },
+    "example#ShipmentNotFound": {
+      "type": "structure",
+      "members": {
+        "message": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "client"
+      }
+    },
+    "example#ShipmentRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#CreateShipment"
+        },
+        {
+          "target": "example#DeleteShipment"
+        },
+        {
+          "target": "example#GetShipment"
+        },
+        {
+          "target": "example#UpdateShipment"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "example#UpdateShipment": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveUpdate": {
+          "targetTable": "example#Shipment"
+        }
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

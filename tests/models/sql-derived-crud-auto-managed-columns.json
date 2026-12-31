@@ -1,0 +1,140 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#CreateWidget": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#String"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveInsert": {
+          "targetTable": "example#Widget"
+        }
+      }
+    },
+    "example#DeleteWidget": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveDelete": {
+          "targetTable": "example#Widget"
+        }
+      }
+    },
+    "example#GetWidget": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "example#Widget"
+      },
+      "errors": [
+        {
+          "target": "example#WidgetNotFound"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Widget"
+        }
+      }
+    },
+    "example#UpdateWidget": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithy.api#Boolean"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveUpdate": {
+          "targetTable": "example#Widget"
+        }
+      }
+    },
+    "example#Widget": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "foo": {
+          "target": "smithy.api#String"
+        },
+        "bar": {
+          "target": "smithy.api#Long"
+        },
+        "created_at": {
+          "target": "smithy.api#Timestamp",
+          "traits": {
+            "smithplates.codegen.sql#sqlCreatedTimestamp": {}
+          }
+        },
+        "updated_at": {
+          "target": "smithy.api#Timestamp",
+          "traits": {
+            "smithplates.codegen.sql#sqlUpdatedTimestamp": {}
+          }
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "widgets"
+        }
+      }
+    },
+    "example#WidgetNotFound": {
+      "type": "structure",
+      "members": {
+        "message": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "client"
+      }
+    },
+    "example#WidgetRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#CreateWidget"
+        },
+        {
+          "target": "example#DeleteWidget"
+        },
+        {
+          "target": "example#GetWidget"
+        },
+        {
+          "target": "example#UpdateWidget"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

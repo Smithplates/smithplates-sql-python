@@ -1,0 +1,123 @@
+{
+  "smithy": "2.0",
+  "shapes": {
+    "example#Category": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "name": {
+          "target": "smithy.api#String"
+        },
+        "department_id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlForeignKey": {
+              "references": "example#Department"
+            },
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "categories"
+        }
+      }
+    },
+    "example#Department": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "name": {
+          "target": "smithy.api#String"
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "departments"
+        }
+      }
+    },
+    "example#GetWidget": {
+      "type": "operation",
+      "input": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "output": {
+        "target": "smithplates.codegen.sql#DerivedStruct"
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlDeriveSelectOne": {
+          "targetTable": "example#Widget",
+          "joins": [
+            {
+              "table": "example#Category",
+              "tableAlias": "c"
+            },
+            {
+              "table": "example#Department",
+              "tableAlias": "d"
+            }
+          ]
+        }
+      }
+    },
+    "example#Widget": {
+      "type": "structure",
+      "members": {
+        "id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlAutoUuid": {},
+            "smithplates.codegen.sql#sqlPrimaryKey": {}
+          }
+        },
+        "title": {
+          "target": "smithy.api#String"
+        },
+        "category_id": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithplates.codegen.sql#sqlForeignKey": {
+              "references": "example#Category"
+            },
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithplates.codegen.sql#sqlTable": {
+          "name": "widgets"
+        }
+      }
+    },
+    "example#WidgetRepository": {
+      "type": "service",
+      "version": "1",
+      "operations": [
+        {
+          "target": "example#GetWidget"
+        }
+      ],
+      "traits": {
+        "smithplates.codegen.sql#sqlService": {}
+      }
+    },
+    "smithplates.codegen.sql#DerivedStruct": {
+      "type": "structure",
+      "members": {}
+    }
+  }
+}

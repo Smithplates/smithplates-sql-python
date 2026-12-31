@@ -1,0 +1,26 @@
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: derived SQL integration tests",
+    "sqlite: SQLite via aiosqlite",
+    "postgres: PostgreSQL via psycopg",
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+extra_checks = true
+local_partial_types = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+
+# The async context manager suppresses psycopg.Rollback. Exercise that return
+# path against PostgreSQL in test_telemetry.py; mypy assumes it cannot run.
+[[tool.mypy.overrides]]
+module = "instrumented.example.postgres.psycopg_transaction_run"
+warn_unreachable = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120

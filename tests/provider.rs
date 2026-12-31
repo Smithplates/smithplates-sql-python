@@ -313,10 +313,17 @@ fn composition_checks_protected_includes_and_late_enum_shadows() {
     let render = || {
         let mut out = Generation::default();
         let mut generator = Generator::default();
-        let plan = planner::Schema::extract(&model, &config["python"]["sql"], root, &mut out)?;
+        let capabilities = planner::Capabilities::for_backend::<Generator>();
+        let plan = planner::Schema::extract_with_capabilities(
+            &model,
+            &config["python"]["sql"],
+            root,
+            &mut out,
+            capabilities,
+        )?;
         plan.render(
             &target,
-            planner::Capabilities::for_backend::<Generator>(),
+            capabilities,
             &mut out,
             &mut None,
             |output, out, inspect| generator.render(output, out, inspect),

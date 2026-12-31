@@ -15,7 +15,22 @@ pub(crate) const SQL_FIELDS: &[(&str, Field)] = &[
     ("migrationDiff", Field::BLOCK.exact(exact_error)),
 ];
 
+pub(crate) const DEFERRED_SQL_FIELDS: &[&str] = &["migrationDiff"];
 pub(crate) const EXCLUSIVE_LANGUAGE_KEYS: &[&str] = &["openTelemetry"];
+pub(crate) const LANGUAGE_EXPECTED: Option<&str> =
+    Some("`templateSourcesDirectory` for bundled languages, or Python-only `openTelemetry`");
+pub(crate) const REJECTED_LANGUAGE_KEYS: &[(&str, &str)] = &[(
+    "openTelemetry",
+    "smithplates.openTelemetry must be under smithplates.python",
+)];
+
+pub(crate) fn unknown_language_key(path: &str, key: &str) -> Option<String> {
+    (key == "openTelemetry").then(|| {
+        format!(
+            "{path}.openTelemetry is unsupported; use python, python.http.server, python.http.client or python.sql"
+        )
+    })
+}
 
 pub(crate) fn language_key(
     language: &mut Language<'_>,
@@ -81,6 +96,9 @@ pub(crate) fn validate_sql(
         }
     }
     telemetry(language, path, sql, true);
+}
+
+pub(crate) fn validate_sql_post(language: &mut Language<'_>, path: &str, sql: &mut Value) {
     if sql.get("migrationDiff").is_some()
         && let Err(e) = smithplates_sql_core::ddl::diff::Config::parse(sql)
     {

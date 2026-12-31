@@ -83,6 +83,14 @@ impl Backend for Generator {
         policy::validate_sql(language, path, sql, bundled);
     }
 
+    fn validate_sql_post(language: &mut Language<'_>, path: &str, sql: &mut Value) {
+        policy::validate_sql_post(language, path, sql);
+    }
+
+    fn deferred_sql_fields() -> &'static [&'static str] {
+        policy::DEFERRED_SQL_FIELDS
+    }
+
     fn language_key(language: &mut Language<'_>, path: &str, key: &str, value: &mut Value) -> bool {
         policy::language_key(language, path, key, value)
     }
@@ -93,6 +101,18 @@ impl Backend for Generator {
 
     fn exclusive_language_keys() -> &'static [&'static str] {
         policy::EXCLUSIVE_LANGUAGE_KEYS
+    }
+
+    fn language_expected() -> Option<&'static str> {
+        policy::LANGUAGE_EXPECTED
+    }
+
+    fn unknown_language_key(path: &str, key: &str) -> Option<String> {
+        policy::unknown_language_key(path, key)
+    }
+
+    fn rejected_language_keys() -> &'static [(&'static str, &'static str)] {
+        policy::REJECTED_LANGUAGE_KEYS
     }
 
     fn migration_output_directory(sql: &Value) -> Option<String> {

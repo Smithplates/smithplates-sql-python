@@ -255,3 +255,80 @@ fn migration_diff_baseline_errors_and_cli_no_op_use_python_policy() {
     assert!(String::from_utf8_lossy(&result.stderr).contains("No files generated"));
     assert!(!root.join("out").exists());
 }
+
+#[test]
+fn python_language_level_rules_preserve_diagnostics() {
+    let mut config = python_config(json!({}));
+    config["openTelemetry"] = json!({"enabled":true});
+    let error = normalize_for::<Generator>(&config).unwrap_err();
+    assert_eq!(
+        error,
+        "smithplates.openTelemetry must be under smithplates.python"
+    );
+
+    let mut config = python_config(json!({}));
+    config["python"]["unknown"] = true.into();
+    let error = normalize_for::<Generator>(&config).unwrap_err();
+    assert_eq!(
+        error,
+        "smithplates.python contains unknown key 'unknown'; expected `sql`, `http`, `enableExternalTemplates`, `templateSourcesDirectory` for bundled languages, or Python-only `openTelemetry`"
+    );
+
+    let mut config = python_config(json!({}));
+    config["python"]["sql"]["outputs"][0]["openTelemetry"] = json!({});
+    let error = normalize_for::<Generator>(&config).unwrap_err();
+    assert_eq!(
+        error,
+        "smithplates.python.sql.outputs[0].openTelemetry is unsupported; use python, python.http.server, python.http.client or python.sql"
+    );
+}
+
+#[test]
+fn multi_error_diagnostics_keep_legacy_order() {
+    let config = json!({"python":{"SQL":{
+        "sqlite":{"enable":true},
+        "migrationEngine":{"enabled":true,"extra":true},
+        "openTelemetry":{"logs":true},
+        "migrationDiff":{"baseline":"old.json","outputDirectory":"changes","version":1},
+        "outputs":[]
+    }}});
+    let error = normalize_for::<Generator>(&config).unwrap_err();
+    assert_eq!(
+        error,
+        concat!(
+            "smithplates.python.sql.migrationEngine.extra is unknown; expected enabled\n",
+            "smithplates.python.sql.openTelemetry.logs is unknown; expected enabled, traces or metrics\n",
+            "smithplates.python.sql.sqlite requires `migrationLocation` when `enable` is true\n",
+            "smithplates.python.sql.migrationDiff: version must be an Integer >= 2\n",
+            "smithplates.python.sql requires at least one entry in `outputs`"
+        )
+    );
+}
+
+#[test]
+fn location_checks_run_on_normalized_feature_keys_even_with_errors() {
+    let config = json!({
+        "python":{"SQL":{
+            "outputs":outputs(),
+            "sqlite":{"enable":true,"migrationLocation":"schema/sqlite"},
+            "migrationDiff":{"baseline":"old.json","outputDirectory":"schema/sqlite","version":1}
+        }},
+        "custom":{"sql":{
+            "templateDirectory":"classpath:custom/db",
+            "sqlite":{"enable":true,"migrationLocation":"schema/sqlite"},
+            "outputs":outputs()
+        }}
+    });
+    let error =
+        normalize_with_policy(&config, Policy::new().with_backend::<Generator>()).unwrap_err();
+    assert!(
+        error.contains("smithplates.python.sql.migrationDiff: version must be an Integer >= 2"),
+        "{error}"
+    );
+    assert!(
+        error.contains(
+            "smithplates.python.sql.migrationDiff.outputDirectory must be separate from custom.sql.sqlite.migrationLocation"
+        ),
+        "{error}"
+    );
+}

@@ -6,7 +6,7 @@ CLI use the same SQL planner. Generation needs no running database.
 
 ## Generate a package
 
-Use Rust 1.101.0. The current path dependencies expect sibling checkouts of
+Use Rust 1.101.0. Cargo fetches the pinned revisions of
 [smithplates-codegen-core](https://github.com/Smithplates/smithplates-codegen-core)
 and [smithplates-sql-core](https://github.com/Smithplates/smithplates-sql-core).
 Run from this repository's root:

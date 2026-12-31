@@ -295,7 +295,7 @@ fn composition_checks_protected_includes_and_late_enum_shadows() {
     let mut config = models_only();
     config["python"]["enableExternalTemplates"] = true.into();
     config["python"]["templateSourcesDirectory"] = "pages".into();
-    let config = settings::normalize(&config).unwrap();
+    let config = settings::normalize_for::<Generator>(&config).unwrap();
     let model = model::normalize(&tasks()).unwrap();
     let strategy = Strategy::new("python").unwrap();
     let target = planner::Target {
@@ -313,10 +313,21 @@ fn composition_checks_protected_includes_and_late_enum_shadows() {
     let render = || {
         let mut out = Generation::default();
         let mut generator = Generator::default();
-        let plan = planner::Schema::extract(&model, &config["python"]["sql"], root, &mut out)?;
-        plan.render(&target, &mut out, &mut None, |output, out, inspect| {
-            generator.render(output, out, inspect)
-        })?;
+        let capabilities = planner::Capabilities::for_backend::<Generator>();
+        let plan = planner::Schema::extract_with_capabilities(
+            &model,
+            &config["python"]["sql"],
+            root,
+            &mut out,
+            capabilities,
+        )?;
+        plan.render(
+            &target,
+            capabilities,
+            &mut out,
+            &mut None,
+            |output, out, inspect| generator.render(output, out, inspect),
+        )?;
         Ok::<_, String>((generator, out))
     };
     let error = render().err().unwrap();

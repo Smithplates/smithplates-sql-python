@@ -83,7 +83,7 @@ impl Backend for Generator {
         {
             for service in plan.services {
                 let package = plan.package(namespace(&service.id));
-                let view = plan.view(service, &package);
+                let view = plan.view(service, &package, "sql");
                 for (file, text) in cache.models.enums(&view, &mut programs)? {
                     let path = plan.destination(false, &file)?;
                     if paths.contains_key(&path) {

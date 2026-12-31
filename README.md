@@ -89,7 +89,11 @@ transaction from `async with connection.transaction() as tx`.
 Set `python.openTelemetry` to `{"enabled": true}` and install
 `opentelemetry-api` to instrument repositories and transactions. Override
 `traces` and `metrics` separately under `python.sql.openTelemetry`. The
-application configures providers. Shared helpers come from the codegen core.
+application configures providers. This provider owns the runtime helpers in
+`resources/python/src/db/telemetry/`; the shared `_otel.py` helper stays
+byte-identical to the HTTP provider copy. Identical generated paths are
+emitted once and conflicting content is rejected. Mixed HTTP+SQL aggregate
+verification and pin cutover are tracked in Smithplates/Smithplates#278.
 
 ### Migrations
 

@@ -4,6 +4,7 @@
 //! use [`Generator`] with the matching version of the SQL planner.
 
 mod external;
+mod policy;
 mod sql_models;
 mod sql_repo;
 mod sql_support;
@@ -18,7 +19,13 @@ use serde_json::Value;
 #[cfg(test)]
 use smithplates_codegen_core::Strategy;
 pub use smithplates_codegen_core::{Diagnostic, Generation};
-use smithplates_codegen_core::{View, deck::Source, expose, name, namespace, planner::Inspection};
+use smithplates_codegen_core::{
+    View,
+    deck::Source,
+    expose, name, namespace,
+    planner::Inspection,
+    settings::{Field, Language},
+};
 use smithplates_sql_core::{Backend, Output, ddl, sql_ir};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -54,6 +61,62 @@ impl Backend for Generator {
 
     fn asset(key: &str) -> Option<&'static [u8]> {
         resources::asset(key)
+    }
+
+    fn bundled_template(feature: &str) -> bool {
+        feature == "db"
+    }
+
+    fn default_root_namespace(_sql: &Value) -> Option<&'static str> {
+        Some("generated")
+    }
+
+    fn uses_bundled_strategy(_settings: &Value) -> bool {
+        true
+    }
+
+    fn sql_fields() -> &'static [(&'static str, Field)] {
+        policy::SQL_FIELDS
+    }
+
+    fn validate_sql(language: &mut Language<'_>, path: &str, sql: &mut Value, bundled: bool) {
+        policy::validate_sql(language, path, sql, bundled);
+    }
+
+    fn language_key(language: &mut Language<'_>, path: &str, key: &str, value: &mut Value) -> bool {
+        policy::language_key(language, path, key, value)
+    }
+
+    fn validate_language(language: &mut Language<'_>, path: &str, config: &mut Value) {
+        policy::validate_language(language, path, config);
+    }
+
+    fn exclusive_language_keys() -> &'static [&'static str] {
+        policy::EXCLUSIVE_LANGUAGE_KEYS
+    }
+
+    fn migration_output_directory(sql: &Value) -> Option<String> {
+        policy::migration_output_directory(sql)
+    }
+
+    fn migration_diff_label() -> &'static str {
+        policy::migration_diff_label()
+    }
+
+    fn migration_diff_present(sql: &Value) -> bool {
+        policy::migration_diff_present(sql)
+    }
+
+    fn migration_diff_requested(settings: &Value) -> bool {
+        policy::migration_diff_requested(settings)
+    }
+
+    fn migration_engine_deck(sql: &Value) -> Option<&'static str> {
+        policy::migration_engine_deck(sql)
+    }
+
+    fn telemetry_deck(settings: &Value, role: &str) -> Option<&'static str> {
+        policy::telemetry_deck(settings, role)
     }
 
     fn render(

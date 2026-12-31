@@ -135,7 +135,7 @@ pub(crate) fn migration_engine_deck(sql: &Value) -> Option<&'static str> {
 }
 
 pub(crate) fn telemetry_deck(settings: &Value, role: &str) -> Option<&'static str> {
-    (role == "sql" && settings::instrumented(settings, "sql")).then_some("python/src/telemetry")
+    (role == "sql" && settings::instrumented(settings, "sql")).then_some("python/src/db/telemetry")
 }
 
 pub(crate) fn migration_diff_present(sql: &Value) -> bool {

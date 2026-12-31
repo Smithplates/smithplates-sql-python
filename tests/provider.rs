@@ -3,6 +3,7 @@ use smithplates_codegen_core::external::Protection;
 use smithplates_sql_core::{Backend, Strategy, model, planner, settings};
 use smithplates_sql_python::{Generation, Generator, generate, inspect};
 use std::{
+    collections::BTreeSet,
     fs,
     path::Path,
     process::{Command, Output},
@@ -216,7 +217,93 @@ fn services_filter_repositories_and_leave_schema_validation_intact() {
 }
 
 #[test]
-fn helpers_come_from_shared_resources_once_and_signals_follow_the_sql_override() {
+fn provider_owned_telemetry_helpers_are_emitted_once_and_follow_sql_overrides() {
+    for file in ["_otel.py", "_otel_db.py", "_otel_db_metrics.py"] {
+        assert!(Generator::asset(&format!("python/src/db/telemetry/{file}")).is_some());
+        let old = format!("python/src/telemetry/{file}");
+        assert!(Generator::asset(&old).is_none());
+    }
+    let directory = smithplates_codegen_core::deck::Directory::Builtin(
+        "python/src/db/telemetry".into(),
+        Generator::asset,
+    );
+    let artifacts = directory
+        .load()
+        .unwrap()
+        .expand(&directory, "sql", &["sql".into()], true)
+        .unwrap();
+    assert_eq!(
+        artifacts
+            .iter()
+            .map(|artifact| (artifact.id.as_str(), artifact.path.as_str()))
+            .collect::<Vec<_>>(),
+        [
+            ("python.telemetry.core", "smithplates/codegen/_otel.py"),
+            ("python.telemetry.db", "smithplates/codegen/_otel_db.py"),
+            (
+                "python.telemetry.db_metrics",
+                "smithplates/codegen/_otel_db_metrics.py"
+            ),
+        ]
+    );
+
+    let dir = Path::new("src/generated/smithplates/codegen");
+    let files = |out: &Generation| {
+        out.artifacts
+            .keys()
+            .filter_map(|path| path.strip_prefix(dir).ok())
+            .map(|path| path.to_string_lossy().into_owned())
+            .filter(|path| path.starts_with("_otel"))
+            .collect::<BTreeSet<_>>()
+    };
+    let all = BTreeSet::from([
+        "_otel.py".to_string(),
+        "_otel_db.py".to_string(),
+        "_otel_db_metrics.py".to_string(),
+    ]);
+    for (global, sql, expected) in [
+        (json!({"enabled":false}), json!({}), BTreeSet::new()),
+        (json!({"enabled":true}), json!({}), all.clone()),
+        (
+            json!({"enabled":true,"metrics":false}),
+            json!({}),
+            all.clone(),
+        ),
+        (
+            json!({"enabled":true,"traces":false}),
+            json!({}),
+            all.clone(),
+        ),
+        (
+            json!({"enabled":true,"traces":false,"metrics":false}),
+            json!({}),
+            BTreeSet::new(),
+        ),
+        (
+            json!({"enabled":false}),
+            json!({"enabled":true}),
+            all.clone(),
+        ),
+        (
+            json!({"enabled":true}),
+            json!({"enabled":false}),
+            BTreeSet::new(),
+        ),
+    ] {
+        let mut config = config();
+        config["python"]["openTelemetry"] = global;
+        config["python"]["sql"]["openTelemetry"] = sql;
+        let out = generate(&tasks(), &config, Path::new(".")).unwrap();
+        assert_eq!(files(&out), expected);
+        for file in expected {
+            let key = format!("python/src/db/telemetry/{file}");
+            assert_eq!(
+                out.artifacts[&dir.join(&file)],
+                Generator::asset(&key).unwrap()
+            );
+        }
+    }
+
     let mut config = config();
     let python = &mut config["python"];
     python["openTelemetry"] = json!({"enabled":true,"metrics":false});
@@ -224,17 +311,15 @@ fn helpers_come_from_shared_resources_once_and_signals_follow_the_sql_override()
     let entry = &python["sql"]["outputs"][0];
     python["sql"]["outputs"] = json!([entry, entry]);
     let out = generate(&tasks(), &config, Path::new(".")).unwrap();
-    let dir = Path::new("src/generated/smithplates/codegen");
     assert_eq!(
         out.artifacts.keys().filter(|p| p.starts_with(dir)).count(),
         3
     );
     for file in ["_otel.py", "_otel_db.py", "_otel_db_metrics.py"] {
-        let key = format!("python/src/telemetry/{file}");
-        assert!(Generator::asset(&key).is_none());
+        let key = format!("python/src/db/telemetry/{file}");
         assert_eq!(
             out.artifacts[&dir.join(file)],
-            smithplates_codegen_core::asset(&key).unwrap()
+            Generator::asset(&key).unwrap()
         );
     }
     for file in [

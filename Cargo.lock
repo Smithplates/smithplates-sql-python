@@ -260,7 +260,7 @@ dependencies = [
 [[package]]
 name = "smithplates-sql-core"
 version = "0.1.0"
-source = "git+https://github.com/Smithplates/smithplates-sql-core.git?rev=a35ff059002fa8c9ff00edf58acb852ad114928b#a35ff059002fa8c9ff00edf58acb852ad114928b"
+source = "git+https://github.com/Smithplates/smithplates-sql-core.git?rev=129509792c8099bd75f2b883bdf5626acee8b6cb#129509792c8099bd75f2b883bdf5626acee8b6cb"
 dependencies = [
  "serde",
  "serde_json",
@@ -283,7 +283,7 @@ dependencies = [
 [[package]]
 name = "smithplates-sql-traits"
 version = "0.1.0"
-source = "git+https://github.com/Smithplates/smithplates-sql-core.git?rev=a35ff059002fa8c9ff00edf58acb852ad114928b#a35ff059002fa8c9ff00edf58acb852ad114928b"
+source = "git+https://github.com/Smithplates/smithplates-sql-core.git?rev=129509792c8099bd75f2b883bdf5626acee8b6cb#129509792c8099bd75f2b883bdf5626acee8b6cb"
 dependencies = [
  "serde_json",
 ]

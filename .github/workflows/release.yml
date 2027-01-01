@@ -1,0 +1,120 @@
+name: Release
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name != 'push' || (github.event.created && github.ref_protected)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cargo build --locked --release --bin smithplates-sql-python
+      - uses: Smithplates/rusty-smithy-registry-impl/actions/stage@256a0025bf48437953bacbaa8c151bfb511fa2ab
+        with:
+          binary: target/release/smithplates-sql-python
+          dependencies: &dependencies |-
+            Smithplates/smithplates-sql-core:v0.1.0
+      - name: Check manifest version, dependencies and plugin contract
+        shell: bash
+        env:
+          DEPENDENCIES: *dependencies
+        run: |
+          version=$(python3 -I -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          jq -e --arg version "$version" --arg plugin "smithplates-sql-python" '
+            (env.DEPENDENCIES | split("\n") | map(split(":") | {repository: .[0], tag: .[1]})) as $expected |
+            .schemaVersion == 1 and
+            .name == $plugin and
+            .version == $version and
+            (.description | type == "string" and length > 0) and
+            (.license | type == "string" and length > 0) and
+            (.authors == ["Smithplates contributors"]) and
+            (.dependencies | type == "array") and
+            (.dependencies | sort) == ($expected | sort) and
+            all(.dependencies[]; .repository != "Smithplates/Smithplates") and
+            (.plugins | length) == 1 and
+            .plugins[0].name == $plugin and
+            .plugins[0].protocol == "smithy-run-v1" and
+            .plugins[0].args == ["--settings", "{settings}", "--output", "{output}"] and
+            (.plugins[0].targets | keys) == ["x86_64-unknown-linux-gnu"] and
+            .plugins[0].targets["x86_64-unknown-linux-gnu"].asset == ($plugin + "-x86_64-unknown-linux-gnu") and
+            (.plugins[0].targets["x86_64-unknown-linux-gnu"].sha256 | test("^[a-f0-9]{64}$"))
+          ' dist/rusty-smithy.json
+          jq -er '.plugins[0].targets["x86_64-unknown-linux-gnu"] | "\(.sha256)  dist/\(.asset)"' dist/rusty-smithy.json | sha256sum --check
+      - name: Smoke-test the staged provider offline
+        shell: bash
+        run: |
+          binary=$(jq -er '
+            .plugins[0] | select(.name == "smithplates-sql-python" and .protocol == "smithy-run-v1" and
+              .args == ["--settings", "{settings}", "--output", "{output}"])
+            | .targets["x86_64-unknown-linux-gnu"].asset
+          ' dist/rusty-smithy.json)
+          cmp target/release/smithplates-sql-python "dist/$binary"
+          out=$(mktemp -d --tmpdir="$RUNNER_TEMP")
+          env -i --chdir="$out" "$PWD/dist/$binary" --settings "$PWD/tests/settings.json" --output "$out" < "$PWD/tests/models/sql-enums.json"
+          grep -Fq 'class TaskRepositoryServiceProtocol' "$out/src/generated/example/task_repository_protocol.py"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: &release >-
+      vars.SMITHPLATES_RELEASES_ENABLED == 'true' &&
+      github.event_name == 'push' && github.ref_type == 'tag' && github.ref_protected &&
+      github.event.created && !github.event.deleted && !github.event.forced && github.run_attempt == '1' &&
+      github.server_url == 'https://github.com' && github.repository == 'Smithplates/smithplates-sql-python' &&
+      github.repository_id == '1519091848' && github.repository_owner_id == '375451887' &&
+      github.event.repository.visibility == 'public' && !github.event.repository.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: plugin-release
+    permissions:
+      contents: write
+    outputs:
+      release-id: ${{ steps.publish.outputs.release-id }}
+      published-at: ${{ steps.publish.outputs.published-at }}
+      manifest-sha256: ${{ steps.publish.outputs.manifest-sha256 }}
+    steps:
+      - id: publish
+        uses: Smithplates/rusty-smithy-registry-impl/actions/publish-release@256a0025bf48437953bacbaa8c151bfb511fa2ab
+        with:
+          repository: Smithplates/smithplates-sql-python
+          repository-id: '1519091848'
+          owner-id: '375451887'
+          artifact-id: ${{ needs.build.outputs.artifact-id }}
+          plugin: smithplates-sql-python
+          dependencies: *dependencies
+
+  request:
+    needs: publish
+    if: *release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: registry-request
+    steps:
+      - uses: Smithplates/rusty-smithy-registry-impl/actions/request-registration@256a0025bf48437953bacbaa8c151bfb511fa2ab
+        with:
+          repository: Smithplates/smithplates-sql-python
+          repository-id: '1519091848'
+          owner-id: '375451887'
+          release-id: ${{ needs.publish.outputs.release-id }}
+          published-at: ${{ needs.publish.outputs.published-at }}
+          manifest-sha256: ${{ needs.publish.outputs.manifest-sha256 }}
+          registry-issue-token: ${{ secrets.REGISTRY_ISSUE_TOKEN }}

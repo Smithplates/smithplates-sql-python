@@ -217,12 +217,36 @@ fn services_filter_repositories_and_leave_schema_validation_intact() {
 }
 
 #[test]
+fn shared_language_deck_errors_precede_standalone_selection() {
+    for id in ["rust", "TypeScript", "Python"] {
+        let config = json!({(id):{"sql":{"outputs":[]}}});
+        let diagnostic = generate(&tasks(), &config, Path::new(".")).unwrap_err();
+        assert_eq!(diagnostic.stage, "settings");
+        assert_eq!(
+            diagnostic.message,
+            format!(
+                "smithplates.{id}.sql: missing codegen output deck: classpath:{id}/src/db/outputs.json; specify `templateDirectory`\nsmithplates.{id}.sql requires at least one entry in `outputs`"
+            )
+        );
+    }
+}
+
+#[test]
 fn provider_owned_telemetry_helpers_are_emitted_once_and_follow_sql_overrides() {
-    for file in ["_otel.py", "_otel_db.py", "_otel_db_metrics.py"] {
-        assert!(Generator::asset(&format!("python/src/db/telemetry/{file}")).is_some());
+    for file in [
+        "outputs.json",
+        "_otel.py",
+        "_otel_db.py",
+        "_otel_db_metrics.py",
+    ] {
+        let bytes = Generator::asset(&format!("python/src/db/telemetry/{file}")).unwrap();
         let old = format!("python/src/telemetry/{file}");
-        assert!(Generator::asset(&old).is_none());
+        assert_eq!(Generator::asset(&old), Some(bytes));
         assert!(smithplates_codegen_core::asset(&old).is_none());
+    }
+    for file in ["_otel_http.py", "_otel_server.py", "_otel_websocket.py"] {
+        assert!(Generator::asset(&format!("python/src/telemetry/{file}")).is_none());
+        assert!(Generator::asset(&format!("python/src/http/telemetry/{file}")).is_none());
     }
     let directory = smithplates_codegen_core::deck::Directory::Builtin(
         "python/src/db/telemetry".into(),

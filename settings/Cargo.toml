@@ -1,0 +1,17 @@
+[package]
+name = "smithplates-sql-python-settings"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "MIT"
+description = "Validate Python SQL settings without the Python renderer or template decks"
+repository = "https://github.com/Smithplates/smithplates-sql-python"
+publish = false
+
+[dependencies]
+serde_json.workspace = true
+smithplates-codegen-core.workspace = true
+smithplates-sql-core.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"

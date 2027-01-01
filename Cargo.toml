@@ -8,11 +8,21 @@ description = "Generate Python models, protocols and async SQLite and PostgreSQL
 repository = "https://github.com/Smithplates/smithplates-sql-python"
 publish = false
 
-[dependencies]
-askama = { version = "=0.16.1", default-features = false, features = ["derive", "std"] }
+[workspace]
+members = ["settings"]
+default-members = ["."]
+
+[workspace.dependencies]
 serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
 smithplates-codegen-core = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "0a668730247310811a3a323746a457d0dd33046d" }
-smithplates-sql-core = { git = "https://github.com/Smithplates/smithplates-sql-core.git", rev = "129509792c8099bd75f2b883bdf5626acee8b6cb" }
+smithplates-sql-core = { git = "https://github.com/Smithplates/smithplates-sql-core.git", rev = "837eb8e6a382e4b464ecb3a13e0bafe044cca47a" }
+
+[dependencies]
+askama = { version = "=0.16.1", default-features = false, features = ["derive", "std"] }
+serde_json.workspace = true
+smithplates-codegen-core.workspace = true
+smithplates-sql-core.workspace = true
+smithplates-sql-python-settings = { path = "settings" }
 
 [build-dependencies]
 smithplates-codegen-assets = { git = "https://github.com/Smithplates/smithplates-codegen-core.git", rev = "0a668730247310811a3a323746a457d0dd33046d" }

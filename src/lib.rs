@@ -27,6 +27,7 @@ use smithplates_codegen_core::{
     settings::{Field, Language},
 };
 use smithplates_sql_core::{Backend, Output, ddl, sql_ir};
+use smithplates_sql_python_settings::{STANDALONE_SHARED_LANGUAGES, VALIDATION};
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
@@ -57,18 +58,26 @@ pub struct Generator {
 }
 
 impl Backend for Generator {
-    const LANGUAGE: &'static str = "python";
+    const LANGUAGE: &'static str = VALIDATION.owner;
 
     fn asset(key: &str) -> Option<&'static [u8]> {
+        // Custom decks can still refer to the original telemetry classpath.
+        if let Some(name) = key.strip_prefix("python/src/telemetry/") {
+            return resources::asset(&format!("python/src/db/telemetry/{name}"));
+        }
         resources::asset(key)
     }
 
     fn bundled_template(feature: &str) -> bool {
-        feature == "db"
+        (VALIDATION.bundled_template)(feature)
     }
 
-    fn default_root_namespace(_sql: &Value) -> Option<&'static str> {
-        Some("generated")
+    fn default_root_namespace(sql: &Value) -> Option<&'static str> {
+        (VALIDATION.default_root_namespace)(sql)
+    }
+
+    fn standalone_shared_languages() -> &'static [(&'static str, &'static str)] {
+        STANDALONE_SHARED_LANGUAGES
     }
 
     fn uses_bundled_strategy(_settings: &Value) -> bool {
@@ -76,47 +85,47 @@ impl Backend for Generator {
     }
 
     fn sql_fields() -> &'static [(&'static str, Field)] {
-        policy::SQL_FIELDS
+        VALIDATION.sql_fields
     }
 
     fn validate_sql(language: &mut Language<'_>, path: &str, sql: &mut Value, bundled: bool) {
-        policy::validate_sql(language, path, sql, bundled);
+        (VALIDATION.validate_sql)(language, path, sql, bundled);
     }
 
     fn validate_sql_post(language: &mut Language<'_>, path: &str, sql: &mut Value) {
-        policy::validate_sql_post(language, path, sql);
+        (VALIDATION.validate_sql_post)(language, path, sql);
     }
 
     fn deferred_sql_fields() -> &'static [&'static str] {
-        policy::DEFERRED_SQL_FIELDS
+        VALIDATION.deferred_sql_fields
     }
 
     fn language_key(language: &mut Language<'_>, path: &str, key: &str, value: &mut Value) -> bool {
-        policy::language_key(language, path, key, value)
+        (VALIDATION.language_key)(language, path, key, value)
     }
 
     fn validate_language(language: &mut Language<'_>, path: &str, config: &mut Value) {
-        policy::validate_language(language, path, config);
+        (VALIDATION.validate_language)(language, path, config);
     }
 
     fn exclusive_language_keys() -> &'static [&'static str] {
-        policy::EXCLUSIVE_LANGUAGE_KEYS
+        VALIDATION.exclusive_language_keys
     }
 
     fn language_expected() -> Option<&'static str> {
-        policy::LANGUAGE_EXPECTED
+        VALIDATION.language_expected
     }
 
     fn unknown_language_key(path: &str, key: &str) -> Option<String> {
-        policy::unknown_language_key(path, key)
+        (VALIDATION.unknown_language_key)(path, key)
     }
 
     fn rejected_language_keys() -> &'static [(&'static str, &'static str)] {
-        policy::REJECTED_LANGUAGE_KEYS
+        VALIDATION.rejected_language_keys
     }
 
     fn migration_output_directory(sql: &Value) -> Option<String> {
-        policy::migration_output_directory(sql)
+        (VALIDATION.migration_output_directory)(sql)
     }
 
     fn migration_diff_label() -> &'static str {

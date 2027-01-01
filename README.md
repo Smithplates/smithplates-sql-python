@@ -117,8 +117,8 @@ Set `python.openTelemetry` to `{"enabled": true}` and install
 application configures providers. This provider owns the runtime helpers in
 `resources/python/src/db/telemetry/`; the shared `_otel.py` helper stays
 byte-identical to the HTTP provider copy. Identical generated paths are
-emitted once and conflicting content is rejected. Mixed HTTP+SQL aggregate
-verification and pin cutover are tracked in Smithplates/Smithplates#278.
+emitted once and conflicting content is rejected. Custom decks using
+`classpath:python/src/telemetry` resolve the SQL helpers in this provider.
 
 ### Migrations
 
@@ -190,6 +190,11 @@ warnings. Both functions return a `Diagnostic` with `stage` and `message` on
 failure. For composition, use one `Generator` per build with the matching
 `smithplates_sql_core::Backend` API. Call `finish` after all providers have
 added their files so enum shadow checks see the complete tree.
+
+The standalone JPA provider can depend on [smithplates-sql-python-settings](settings/)
+at compile time to diagnose Python SQL settings without linking the Python
+renderer or its decks. It shares `VALIDATION` and `STANDALONE_SHARED_LANGUAGES`
+with the Python `Generator`.
 
 ## Verify
 
